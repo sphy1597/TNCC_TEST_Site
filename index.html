@@ -92,7 +92,7 @@ button{font:inherit;cursor:pointer}
   <section id="start" class="card">
     <strong>시험 안내</strong>
     <ul class="rules">
-      <li>문제 순서는 시작할 때마다 무작위로 섞입니다.</li>
+      <li>문제 순서와 보기 위치는 시작할 때마다 무작위로 섞입니다.</li>
       <li>보기를 클릭하면 바로 정답/오답이 표시됩니다.</li>
       <li>100점 만점 환산, <b>65점 이상이면 합격</b>입니다.</li>
     </ul>
@@ -145,7 +145,12 @@ $("picker").innerHTML = sizes.map((n,i)=>
   `<label><input type="radio" name="size" value="${n}" ${i===0?"checked":""}>${n===ALL.length?`전체 ${n}문항`:`${n}문항`}</label>`).join("");
 
 function begin(pool){
-  deck = shuffle(pool); idx = 0; correct = 0; wrongs = [];
+  // 문제 순서와 보기 순서를 모두 섞고, 섞인 위치에 맞춰 정답 인덱스를 다시 계산
+  deck = shuffle(pool).map(q => {
+    const order = shuffle(q.options.map((_, i) => i));
+    return { q: q.q, options: order.map(i => q.options[i]), answer: order.indexOf(q.answer) };
+  });
+  idx = 0; correct = 0; wrongs = [];
   show("quiz"); render();
 }
 
