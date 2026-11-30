@@ -225,8 +225,13 @@ function finish(){
   $("sc").textContent = score;
   const bd = $("badge"); bd.textContent = pass ? "🎉 합격" : "불합격";
   bd.className = "badge " + (pass ? "pass" : "fail");
-  const left = deck.length - total;
-  $("stats").innerHTML = `푼 ${total}문항 중 <b>${correct}문항 정답</b> (오답 ${total-correct}) · 정답률 ${pct.toFixed(1)}%<br>합격 기준 ${PASS}% 이상 → ${pass ? "충족 ✅" : "미달 ❌"}` + (left ? `<br>안 푼 문제 ${left}개는 집계에서 제외됐습니다.` : "");
+  const left = deck.length - total, ok = v => v >= PASS ? "충족 ✅" : "미달 ❌";
+  const fullPct = correct/deck.length*100;
+  $("stats").innerHTML = left === 0
+    ? `${total}문항 중 <b>${correct}문항 정답</b> (오답 ${total-correct}) · 정답률 ${pct.toFixed(1)}%<br>합격 기준 ${PASS}% 이상 → ${ok(pct)}`
+    : `<b>푼 문제 기준</b> : ${total}문항 중 ${correct}정답 (${pct.toFixed(1)}%) → ${PASS}% ${ok(pct)}<br>`
+    + `<b>전체 문항 기준</b> : ${deck.length}문항 중 ${correct}정답 (${fullPct.toFixed(1)}%) → ${PASS}% ${ok(fullPct)}<br>`
+    + `<small>(안 푼 문제 ${left}개)</small>`;
   $("retryWrongBtn").classList.toggle("hidden", wrongs.length===0);
   $("wlist").innerHTML = wrongs.length ? `<h2>틀린 문제 (${wrongs.length})</h2>` + wrongs.map(w=>`
     <div class="witem">
