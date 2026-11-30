@@ -32,6 +32,8 @@ button{font:inherit;cursor:pointer}
 .btn:hover{filter:brightness(1.08)}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn.ghost:hover{background:var(--bg)}
+.btn.sm{padding:6px 12px;font-size:13px;border-radius:8px}
+.btn.sm.warn{border-color:var(--bad-line);color:var(--bad)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .rules{margin:14px 0 20px;padding-left:20px;color:var(--sub)}
 .rules li{margin:4px 0}
@@ -103,7 +105,7 @@ button{font:inherit;cursor:pointer}
 
   <!-- 문제 -->
   <section id="quiz" class="card hidden">
-    <div class="topbar"><span id="prog"></span><span id="live"></span></div>
+    <div class="topbar"><span id="prog"></span><span class="row"><span id="live"></span><button class="btn ghost sm" id="endBtn" type="button">여기서 끝내기</button></span></div>
     <div class="bar"><i id="barFill"></i></div>
     <div class="qno" id="qno"></div>
     <p class="qtext" id="qtext"></p>
@@ -145,6 +147,7 @@ $("picker").innerHTML = sizes.map((n,i)=>
   `<label><input type="radio" name="size" value="${n}" ${i===0?"checked":""}>${n===ALL.length?`전체 ${n}문항`:`${n}문항`}</label>`).join("");
 
 function begin(pool){
+  resetEnd();
   // 문제 순서와 보기 순서를 모두 섞고, 섞인 위치에 맞춰 정답 인덱스를 다시 계산
   deck = shuffle(pool).map(q => {
     const order = shuffle(q.options.map((_, i) => i));
@@ -197,6 +200,18 @@ function pick(i){
   nb.classList.remove("hidden"); nb.focus();
 }
 
+function answered(){ return idx + (locked ? 1 : 0); }
+let endTimer = null;
+function resetEnd(){ clearTimeout(endTimer); const b=$("endBtn"); b.textContent="여기서 끝내기"; b.classList.remove("warn"); b.dataset.armed=""; }
+$("endBtn").onclick = () => {
+  const b = $("endBtn");
+  if(answered() === 0){ b.textContent = "한 문제 이상 풀어주세요"; clearTimeout(endTimer); endTimer = setTimeout(resetEnd, 2000); return; }
+  if(b.dataset.armed){ resetEnd(); finish(); return; }
+  b.dataset.armed = "1"; b.classList.add("warn");
+  b.textContent = `한 번 더 누르면 종료 (${answered()}문항 집계)`;
+  clearTimeout(endTimer); endTimer = setTimeout(resetEnd, 3500);
+};
+
 function next(){
   if(!locked) return;
   if(idx+1 < deck.length){ idx++; render(); } else finish();
@@ -205,12 +220,13 @@ function next(){
 function esc(s){ return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
 function finish(){
-  const total = deck.length, pct = correct/total*100, score = Math.round(pct);
+  const total = answered(), pct = total ? correct/total*100 : 0, score = Math.round(pct);
   const pass = pct >= PASS;
   $("sc").textContent = score;
   const bd = $("badge"); bd.textContent = pass ? "🎉 합격" : "불합격";
   bd.className = "badge " + (pass ? "pass" : "fail");
-  $("stats").textContent = `${total}문항 중 ${correct}문항 정답 (오답 ${total-correct}) · 합격 기준 ${PASS}점`;
+  const left = deck.length - total;
+  $("stats").innerHTML = `푼 ${total}문항 중 <b>${correct}문항 정답</b> (오답 ${total-correct}) · 정답률 ${pct.toFixed(1)}%<br>합격 기준 ${PASS}% 이상 → ${pass ? "충족 ✅" : "미달 ❌"}` + (left ? `<br>안 푼 문제 ${left}개는 집계에서 제외됐습니다.` : "");
   $("retryWrongBtn").classList.toggle("hidden", wrongs.length===0);
   $("wlist").innerHTML = wrongs.length ? `<h2>틀린 문제 (${wrongs.length})</h2>` + wrongs.map(w=>`
     <div class="witem">
